@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:transparent;overflow:hidden;-webkit-app-region:drag;}
+  button{
+    width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;
+    background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;
+    font-size:26px;font-weight:700;font-family:system-ui,sans-serif;
+    box-shadow:0 6px 20px rgba(79,70,229,.45);
+    -webkit-app-region:no-drag;
+  }
+  button:hover{filter:brightness(1.1);}
+  button:active{transform:scale(.94);}
+</style>
+</head>
+<body>
+  <button id="btn" title="打开 Muse">M</button>
+  <script>
+    document.getElementById('btn').addEventListener('click', () => {
+      if (window.museApp) window.museApp.showMain();
+    });
+  </script>
+</body>
+</html>
