@@ -1,1 +1,62 @@
-{"author":"meng","build":{"appId":"com.meng.muse-windows","copyright":"Copyright © 2026 meng — 非官方客户端，Muse 归 Meta 所有","directories":{"output":"dist"},"files":["main.js","preload.js","floating.html","assets/**/*","package.json"],"nsis":{"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true,"oneClick":false,"shortcutName":"Muse"},"portable":{"artifactName":"Muse-Windows-Portable-${version}.${ext}"},"productName":"Muse","win":{"artifactName":"Muse-Windows-Setup-${version}.${ext}","icon":"assets/icon.ico","target":[{"arch":["x64"],"target":"nsis"},{"arch":["x64"],"target":"portable"}]}},"description":"Muse for Windows — 非官方桌面客户端，和 Mac 客户端一样的思路：网页版 muse.ai + 原生壳（托盘、全局快捷键快速聊天、开机启动、悬浮按钮）","devDependencies":{"electron":"^33.2.0","electron-builder":"^25.1.8"},"license":"MIT","main":"main.js","name":"muse-windows","scripts":{"dist":"electron-builder --win --publish never","dist:portable":"electron-builder --win portable --publish never","start":"electron ."},"version":"1.0.0"}
+{
+  "author": "meng",
+  "build": {
+    "appId": "com.meng.muse-windows",
+    "copyright": "Copyright © 2026 meng — 非官方客户端，Muse 归 Meta 所有",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "shell.html",
+      "shell-preload.js",
+      "floating.html",
+      "assets/**/*",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "oneClick": false,
+      "shortcutName": "Muse"
+    },
+    "portable": {
+      "artifactName": "Muse-Windows-Portable-${version}.${ext}"
+    },
+    "productName": "Muse",
+    "win": {
+      "artifactName": "Muse-Windows-Setup-${version}.${ext}",
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "nsis"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "portable"
+        }
+      ]
+    }
+  },
+  "description": "Muse for Windows — 非官方桌面客户端，和 Mac 客户端一样的思路：网页版 muse.ai + 原生壳（左侧栏、托盘、全局快捷键快速聊天、开机启动、悬浮按钮）",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "license": "MIT",
+  "main": "main.js",
+  "name": "muse-windows",
+  "scripts": {
+    "dist": "electron-builder --win --publish never",
+    "dist:portable": "electron-builder --win portable --publish never",
+    "start": "electron ."
+  },
+  "version": "1.1.0"
+}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Muse</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+  .app { display: flex; height: 100vh; width: 100vw; }
+  /* 左侧栏：仿 Claude / DeepSeek / Codex 的深色边栏 */
+  .sidebar { width: 248px; min-width: 248px; background: #1b1b22; color: #e6e6e6; display: flex; flex-direction: column; }
+  .sidebar.collapsed { width: 64px; min-width: 64px; }
+  .sidebar.collapsed .label, .sidebar.collapsed .search, .sidebar.collapsed .recents,
+  .sidebar.collapsed .brand-name, .sidebar.collapsed .status-text, .sidebar.collapsed .nav-section { display: none; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 14px 14px 8px; }
+  .logo { width: 32px; height: 32px; min-width: 32px; border-radius: 8px; background: linear-gradient(135deg,#7c3aed,#4f46e5); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+  .brand-name { font-size: 16px; font-weight: 700; flex: 1; }
+  .collapse-btn { background: transparent; border: none; color: #9a9aa5; cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 6px; }
+  .collapse-btn:hover { background: #2a2a33; color: #fff; }
+  .new-chat { margin: 8px 12px; padding: 10px; border: none; border-radius: 10px; background: #4f46e5; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
+  .new-chat:hover { background: #5b54eb; }
+  .search { margin: 4px 12px 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid #33333e; background: #26262f; color: #e6e6e6; font-size: 13px; outline: none; width: calc(100% - 24px); }
+  .search::placeholder { color: #8a8a96; }
+  .nav-section { padding: 4px 8px; font-size: 12px; color: #8a8a96; }
+  .nav-item { display: flex; align-items: center; gap: 10px; width: calc(100% - 16px); margin: 2px 8px; padding: 9px 10px; border: none; border-radius: 8px; background: transparent; color: #d5d5dd; font-size: 14px; cursor: pointer; text-align: left; }
+  .nav-item:hover { background: #2a2a33; }
+  .nav-item.active { background: #2f2f3d; color: #fff; }
+  .nav-item .ico { width: 20px; text-align: center; }
+  .recents { padding: 8px 16px; font-size: 12px; color: #8a8a96; line-height: 1.6; }
+  .spacer { flex: 1; }
+  .status { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: 12px; color: #9a9aa5; border-top: 1px solid #2a2a33; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
+  .dot.ok { background: #22c55e; }
+  .dot.err { background: #ef4444; }
+  .sidebar-footer { padding: 10px 12px 12px; border-top: 1px solid #2a2a33; display: flex; flex-direction: column; gap: 8px; }
+  .footer-btn { padding: 9px 10px; border-radius: 8px; border: 1px solid #33333e; background: transparent; color: #d5d5dd; font-size: 13px; cursor: pointer; text-align: left; }
+  .footer-btn:hover { background: #2a2a33; }
+  .quit-btn { padding: 10px; border-radius: 8px; border: none; background: #dc2626; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .quit-btn:hover { background: #ef4444; }
+  /* 右侧主区 */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #fff; }
+  .topbar { height: 48px; min-height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #f3f3f5; border-bottom: 1px solid #e2e2e6; }
+  .tool-btn { padding: 7px 10px; border: 1px solid #d8d8de; border-radius: 8px; background: #fff; color: #333; font-size: 13px; cursor: pointer; }
+  .tool-btn:hover:not(:disabled) { background: #ececf1; }
+  .tool-btn:disabled { opacity: .4; cursor: default; }
+  .address { flex: 1; text-align: center; font-size: 13px; color: #666; background: #fff; border: 1px solid #e2e2e6; border-radius: 999px; padding: 7px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .content { flex: 1; position: relative; min-height: 0; }
+  webview { width: 100%; height: 100%; border: none; display: block; }
+  .overlay { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+  .overlay.hidden { display: none; }
+  .spinner { width: 40px; height: 40px; border-radius: 50%; border: 4px solid #e2e2e6; border-top-color: #4f46e5; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .overlay h2 { margin: 0; font-size: 18px; color: #222; }
+  .overlay p { margin: 0; font-size: 14px; color: #666; line-height: 1.7; max-width: 520px; }
+  .overlay .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .primary-btn { padding: 10px 18px; border: none; border-radius: 9px; background: #4f46e5; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .secondary-btn { padding: 10px 18px; border: 1px solid #d8d8de; border-radius: 9px; background: #fff; color: #333; font-size: 14px; cursor: pointer; }
+  .error-code { font-size: 12px; color: #999; }
+  /* 设置弹窗 */
+  .modal { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .modal.hidden { display: none; }
+  .modal-card { background: #fff; border-radius: 14px; padding: 22px; width: 380px; max-width: 90vw; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .modal-card h3 { margin: 0 0 12px; font-size: 17px; }
+  .modal-card label { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; color: #333; cursor: pointer; }
+  .modal-card label input { width: 18px; height: 18px; }
+  .modal-card .hint { font-size: 12px; color: #888; line-height: 1.6; margin: 6px 0 14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">M</div>
+      <div class="brand-name">Muse</div>
+      <button class="collapse-btn" id="collapseBtn" title="收起边栏">«</button>
+    </div>
+    <button class="new-chat" id="newChatBtn">＋ <span class="label">新对话</span></button>
+    <input class="search" id="searchInput" placeholder="搜索页面内容，回车查找…">
+    <div class="nav-section">导航</div>
+    <button class="nav-item active" data-nav="chat"><span class="ico">💬</span><span class="label">聊天</span></button>
+    <button class="nav-item" data-nav="feed"><span class="ico">📰</span><span class="label">动态</span></button>
+    <button class="nav-item" data-nav="ideas"><span class="ico">💡</span><span class="label">想法</span></button>
+    <button class="nav-item" data-nav="goals"><span class="ico">🎯</span><span class="label">目标</span></button>
+    <button class="nav-item" data-nav="library"><span class="ico">📚</span><span class="label">资料库</span></button>
+    <div class="recents">最近对话<br>登录后在右侧页面里，点顶部的标签切换。</div>
+    <div class="spacer"></div>
+    <div class="status"><span class="dot" id="statusDot"></span><span class="status-text" id="statusText">正在打开 Muse…</span></div>
+    <div class="sidebar-footer">
+      <button class="footer-btn" id="settingsBtn">⚙ <span class="label">设置</span></button>
+      <button class="quit-btn" id="quitBtn">⏻ <span class="label">退出 Muse</span></button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="tool-btn" id="backBtn" title="后退">←</button>
+      <button class="tool-btn" id="forwardBtn" title="前进">→</button>
+      <button class="tool-btn" id="reloadBtn" title="刷新">↻</button>
+      <button class="tool-btn" id="homeBtn" title="回到 Muse 首页">⌂</button>
+      <div class="address">🔒 muse.ai</div>
+      <button class="tool-btn" id="quickBtn" title="快速聊天 (Alt+空格)">快速聊天</button>
+      <button class="tool-btn" id="devtoolsBtn" title="开发者工具">开发者工具</button>
+      <button class="tool-btn" id="browserBtn" title="用浏览器打开">浏览器打开</button>
+    </div>
+    <div class="content">
+      <webview id="museView" src="https://muse.ai" partition="persist:muse" useragent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" allowpopups></webview>
+
+      <div class="overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <h2>正在打开 Muse…</h2>
+        <p>第一次打开要登录、加载比较慢，等几秒就好。<br>如果一直转圈，可能是网络打不开 muse.ai，点下面重试，或用浏览器打开试试。</p>
+        <div class="actions">
+          <button class="secondary-btn" id="loadingRetryBtn">重试</button>
+          <button class="secondary-btn" id="loadingBrowserBtn">用浏览器打开</button>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="errorOverlay">
+        <h2>打不开 muse.ai</h2>
+        <p>页面没有加载出来，多数是网络问题：muse.ai 在国内有时打不开，或者被安全软件拦了。<br>先点重试，再不行就用浏览器打开 muse.ai 看看能不能打开——浏览器能打开，客户端就能打开。</p>
+        <div class="actions">
+          <button class="primary-btn" id="errorRetryBtn">重试</button>
+          <button class="secondary-btn" id="errorBrowserBtn">用浏览器打开</button>
+        </div>
+        <div class="error-code" id="errorCode"></div>
+      </div>
+
+      <div class="modal hidden" id="settingsModal">
+        <div class="modal-card">
+          <h3>设置</h3>
+          <label><input type="checkbox" id="setLaunch"> 开机启动</label>
+          <label><input type="checkbox" id="setFloating"> 显示悬浮按钮</label>
+          <label><input type="checkbox" id="setCloseToTray"> 关闭窗口时收到托盘（不退出）</label>
+          <div class="hint">默认不勾：点右上角 × 就是真正退出程序，底下的“退出 Muse”也是。勾上后，× 只收到托盘，要在托盘菜单或这里点退出才关得掉——v1.0 就是这个默认，很多人找不到退出才改的。</div>
+          <div class="actions" style="display:flex;gap:10px;justify-content:flex-end;">
+            <button class="primary-btn" id="settingsSaveBtn">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const webview = document.getElementById('museView');
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const errorOverlay = document.getElementById('errorOverlay');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const backBtn = document.getElementById('backBtn');
+  const forwardBtn = document.getElementById('forwardBtn');
+
+  function setStatus(kind, text) {
+    statusDot.className = 'dot' + (kind ? ' ' + kind : '');
+    statusText.textContent = text;
+  }
+  function showLoading() {
+    loadingOverlay.classList.remove('hidden');
+    errorOverlay.classList.add('hidden');
+    setStatus('', '正在打开 Muse…');
+  }
+  function showContent() {
+    loadingOverlay.classList.add('hidden');
+    errorOverlay.classList.add('hidden');
+    setStatus('ok', '已连接 muse.ai');
+  }
+  function showError(code, desc) {
+    loadingOverlay.classList.add('hidden');
+    errorOverlay.classList.remove('hidden');
+    document.getElementById('errorCode').textContent = code ? ('错误：' + code + (desc ? ' ' + desc : '')) : '';
+    setStatus('err', '加载失败，点重试');
+  }
+  function updateNavButtons() {
+    try { backBtn.disabled = !webview.canGoBack(); forwardBtn.disabled = !webview.canGoForward(); } catch (e) {}
+  }
+
+  webview.addEventListener('did-start-loading', showLoading);
+  webview.addEventListener('did-stop-loading', updateNavButtons);
+  webview.addEventListener('did-finish-load', () => { showContent(); updateNavButtons(); });
+  webview.addEventListener('did-fail-load', (e) => {
+    // -3 是用户主动停止加载，不算失败
+    if (e.errorCode === -3) return;
+    showError(e.errorCode, e.errorDescription);
+    updateNavButtons();
+  });
+  webview.addEventListener('did-navigate', updateNavButtons);
+  webview.addEventListener('did-navigate-in-page', updateNavButtons);
+  webview.addEventListener('new-window', (e) => {
+    e.preventDefault();
+    const url = e.url || '';
+    if (url.indexOf('muse.ai') !== -1) { webview.loadURL(url); }
+    else if (window.museShell) { window.museShell.openExternal(url); }
+  });
+
+  function goHome() { webview.loadURL('https://muse.ai'); }
+  document.getElementById('newChatBtn').addEventListener('click', goHome);
+  document.getElementById('homeBtn').addEventListener('click', goHome);
+  document.getElementById('reloadBtn').addEventListener('click', () => webview.reload());
+  backBtn.addEventListener('click', () => { if (webview.canGoBack()) webview.goBack(); });
+  forwardBtn.addEventListener('click', () => { if (webview.canGoForward()) webview.goForward(); });
+  document.getElementById('loadingRetryBtn').addEventListener('click', () => webview.reload());
+  document.getElementById('errorRetryBtn').addEventListener('click', () => { showLoading(); webview.reload(); });
+  document.getElementById('loadingBrowserBtn').addEventListener('click', () => { if (window.museShell) window.museShell.openInBrowser(); });
+  document.getElementById('errorBrowserBtn').addEventListener('click', () => { if (window.museShell) window.museShell.openInBrowser(); });
+  document.getElementById('browserBtn').addEventListener('click', () => { if (window.museShell) window.museShell.openInBrowser(); });
+  document.getElementById('quickBtn').addEventListener('click', () => { if (window.museShell) window.museShell.showQuick(); });
+  document.getElementById('devtoolsBtn').addEventListener('click', () => { try { webview.openDevTools(); } catch (e) {} });
+  document.getElementById('quitBtn').addEventListener('click', () => { if (window.museShell) window.museShell.quit(); });
+  document.getElementById('collapseBtn').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  });
+
+  // 左侧导航：Muse 网页版的各个标签都在页面内部，点这里就是打开 Muse 首页，再在里面点标签切换
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      goHome();
+      try { webview.focus(); } catch (e) {}
+    });
+  });
+
+  // 搜索框：在当前页面里查找
+  document.getElementById('searchInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const text = e.target.value.trim();
+      if (text) { try { webview.findInPage(text); } catch (err) {} }
+    }
+  });
+
+  // 设置弹窗
+  const settingsModal = document.getElementById('settingsModal');
+  document.getElementById('settingsBtn').addEventListener('click', async () => {
+    settingsModal.classList.remove('hidden');
+    if (window.museShell) {
+      try {
+        const s = await window.museShell.getSettings();
+        document.getElementById('setLaunch').checked = !!s.launchAtLogin;
+        document.getElementById('setFloating').checked = !!s.showFloatingButton;
+        document.getElementById('setCloseToTray').checked = !!s.closeToTray;
+      } catch (e) {}
+    }
+  });
+  settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.add('hidden'); });
+  document.getElementById('settingsSaveBtn').addEventListener('click', async () => {
+    if (window.museShell) {
+      try {
+        await window.museShell.setSettings({
+          launchAtLogin: document.getElementById('setLaunch').checked,
+          showFloatingButton: document.getElementById('setFloating').checked,
+          closeToTray: document.getElementById('setCloseToTray').checked,
+        });
+      } catch (e) {}
+    }
+    settingsModal.classList.add('hidden');
+  });
+</script>
+</body>
+</html>
